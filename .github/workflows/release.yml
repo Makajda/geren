@@ -133,8 +133,9 @@ jobs:
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY_OWNER: ${{ github.repository_owner }}
         run: |
-          $source = "https://github.com{{ github.repository_owner }}/index.json"
+          $source = "https://github.com"
 
           $packages = Get-ChildItem -Path "artifacts/nuget" -Filter "*.nupkg" -File |
             Where-Object { $_.Name -notlike "*.symbols.nupkg" }
