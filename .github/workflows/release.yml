@@ -14,6 +14,13 @@ on:
 permissions:
   contents: write
   packages: write
+  id-token: write
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
+  DOTNET_NOLOGO: 1
+  DOTNET_TEST_RUNNER: Microsoft.Testing.Platform
 
 jobs:
   publish-nuget:
@@ -21,23 +28,30 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
+          cache: true
+          cache-dependency-path: |
+            **/Directory.Packages.props
+            **/.github/nuget/NuGet.config
 
       - name: Resolve Version
         id: version
         shell: pwsh
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          $manual = "${{ github.event.inputs.version }}"
-          if (-not [string]::IsNullOrWhiteSpace($manual)) {
-            $resolved = $manual.Trim()
+          if (-not [string]::IsNullOrWhiteSpace($env:INPUT_VERSION)) {
+            $resolved = $env:INPUT_VERSION.Trim()
           }
-          elseif ("${{ github.ref_type }}" -eq "tag") {
-            $resolved = "${{ github.ref_name }}"
+          elseif ($env:REF_TYPE -eq "tag") {
+            $resolved = $env:REF_NAME
             if ($resolved.StartsWith("v")) {
               $resolved = $resolved.Substring(1)
             }
@@ -54,23 +68,21 @@ jobs:
           Write-Host "Resolved package version: $resolved"
 
       - name: Restore
-        run: dotnet restore .\geren.slnx -nologo --configfile .\.github\nuget\NuGet.config
+        run: dotnet restore .\geren.slnx --configfile .\.github\nuget\NuGet.config
 
       - name: Build
-        run: dotnet build .\geren.slnx -c Release --no-restore -nologo
+        run: dotnet build .\geren.slnx -c Release --no-restore -p:ContinuousIntegrationBuild=true -p:Version=${{ steps.version.outputs.version }}
 
-      - name: Test Geren.Client.Generator
-        run: dotnet test .\tests\Geren.Client.Generator.Tests\Geren.Client.Generator.Tests.csproj -c Release --no-build -nologo
-
-      - name: Test Geren.OpenApi.Server
-        run: dotnet test .\tests\Geren.OpenApi.Server.Tests\Geren.OpenApi.Server.Tests.csproj -c Release --no-build -nologo
+      - name: Run Tests
+        shell: pwsh
+        run: .\scripts\Invoke-Tests.ps1 -Configuration Release -NoBuild -NoRestore
 
       - name: Pack and Validate NuGet Packages
         shell: pwsh
         run: .\scripts\Invoke-NuGetPipeline.ps1 -Configuration Release -OutputDir artifacts/nuget -Version ${{ steps.version.outputs.version }} -EnablePackageAnalysis -NoBuild -RestoreConfigFile .\.github\nuget\NuGet.config
 
       - name: Upload NuGet Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: nuget-packages-${{ steps.version.outputs.version }}
           path: artifacts/nuget/*.nupkg
@@ -78,7 +90,7 @@ jobs:
 
       - name: Create GitHub Release
         if: github.ref_type == 'tag'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: ${{ github.ref_name }}
           tag_name: ${{ github.ref_name }}
@@ -87,13 +99,19 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: NuGet Login (OIDC)
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
       - name: Push to NuGet.org
         shell: pwsh
         env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
         run: |
           if ([string]::IsNullOrWhiteSpace($env:NUGET_API_KEY)) {
-            throw "Repository secret NUGET_API_KEY is not set."
+            throw "Temporary NUGET_API_KEY was not issued by OIDC login."
           }
 
           $packages = Get-ChildItem -Path "artifacts/nuget" -Filter "*.nupkg" -File |
@@ -105,9 +123,10 @@ jobs:
 
           foreach ($package in $packages) {
             dotnet nuget push $package.FullName `
-              --source "https://api.nuget.org/v3/index.json" `
+              --source "https://nuget.org" `
               --api-key $env:NUGET_API_KEY `
               --skip-duplicate
+            if ($LASTEXITCODE -ne 0) { throw "Failed to push $($package.Name) to NuGet.org" }
           }
 
       - name: Push to GitHub Packages
@@ -115,7 +134,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $source = "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json"
+          $source = "https://github.com{{ github.repository_owner }}/index.json"
 
           $packages = Get-ChildItem -Path "artifacts/nuget" -Filter "*.nupkg" -File |
             Where-Object { $_.Name -notlike "*.symbols.nupkg" }
@@ -129,4 +148,5 @@ jobs:
               --source $source `
               --api-key $env:GITHUB_TOKEN `
               --skip-duplicate
+            if ($LASTEXITCODE -ne 0) { throw "Failed to push $($package.Name) to GitHub Packages" }
           }
