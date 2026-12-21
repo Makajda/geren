@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="openapi/sample.json" />
+  </Folder>
+  <Project Path="Console/Geren.Samples.Console.csproj" />
+  <Project Path="Server/Geren.Samples.Server.csproj" />
+  <Project Path="SharedDto/Geren.Samples.SharedDto.csproj" />
+</Solution>
