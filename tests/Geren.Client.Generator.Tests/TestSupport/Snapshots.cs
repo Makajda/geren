@@ -1,6 +1,3 @@
-using System.Runtime.CompilerServices;
-using System.Text;
-
 namespace Geren.Client.Generator.Tests.TestSupport;
 
 internal static class Snapshots {
@@ -54,6 +51,6 @@ internal static class Snapshots {
 
         // Normalize EOL to '\n' and ensure trailing newline for stable diffs.
         var t = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace("\r", "\n", StringComparison.Ordinal);
-        return t.EndsWith("\n", StringComparison.Ordinal) ? t : t + "\n";
+        return t.EndsWith('\n', StringComparison.Ordinal) ? t : t + "\n";
     }
 }

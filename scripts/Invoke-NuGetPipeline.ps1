@@ -12,47 +12,52 @@ $ErrorActionPreference = "Stop"
 
 $env:DOTNET_CLI_UI_LANGUAGE = "en-US"
 
+function Get-EvaluatedMsBuildProperty {
+    param(
+        [Parameter(Mandatory)]
+        [string]$ProjectPath,
+
+        [Parameter(Mandatory)]
+        [string]$PropertyName
+    )
+
+    $value = (& dotnet msbuild $ProjectPath "-getProperty:$PropertyName" -nologo 2>$null | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to evaluate MSBuild property '$PropertyName' for '$ProjectPath'."
+    }
+
+    return $value
+}
+
 function Get-ProjectPackageMetadata {
     param(
         [Parameter(Mandatory)]
         [string]$ProjectPath
     )
 
-    [xml]$projectXml = Get-Content -Path $ProjectPath
-
-    $packageId = $null
-    $targetFramework = $null
-
-    foreach ($propertyGroup in $projectXml.Project.PropertyGroup) {
-        $packageIdNode = $propertyGroup.SelectSingleNode("PackageId")
-        if ([string]::IsNullOrWhiteSpace($packageId) -and $packageIdNode -and -not [string]::IsNullOrWhiteSpace($packageIdNode.InnerText)) {
-            $packageId = $packageIdNode.InnerText
-        }
-
-        if ([string]::IsNullOrWhiteSpace($targetFramework)) {
-            $tfmNode = $propertyGroup.SelectSingleNode("TargetFramework")
-            if ($tfmNode -and -not [string]::IsNullOrWhiteSpace($tfmNode.InnerText)) {
-                $targetFramework = $tfmNode.InnerText
-            }
-            else {
-                $tfmsNode = $propertyGroup.SelectSingleNode("TargetFrameworks")
-                if ($tfmsNode -and -not [string]::IsNullOrWhiteSpace($tfmsNode.InnerText)) {
-                    $first = $tfmsNode.InnerText.Split(";", [System.StringSplitOptions]::RemoveEmptyEntries) | Select-Object -First 1
-                    if (-not [string]::IsNullOrWhiteSpace($first)) {
-                        $targetFramework = $first.Trim()
-                    }
-                }
-            }
-        }
-    }
-
+    $packageId = Get-EvaluatedMsBuildProperty -ProjectPath $ProjectPath -PropertyName "PackageId"
     if ([string]::IsNullOrWhiteSpace($packageId)) {
         throw "Project '$ProjectPath' does not define PackageId."
     }
 
+    $targetFramework = Get-EvaluatedMsBuildProperty -ProjectPath $ProjectPath -PropertyName "TargetFramework"
+    if ([string]::IsNullOrWhiteSpace($targetFramework)) {
+        $targetFrameworks = Get-EvaluatedMsBuildProperty -ProjectPath $ProjectPath -PropertyName "TargetFrameworks"
+        if (-not [string]::IsNullOrWhiteSpace($targetFrameworks)) {
+            $first = $targetFrameworks.Split(";", [System.StringSplitOptions]::RemoveEmptyEntries) | Select-Object -First 1
+            if (-not [string]::IsNullOrWhiteSpace($first)) {
+                $targetFramework = $first.Trim()
+            }
+        }
+    }
+
+    if ([string]::IsNullOrWhiteSpace($targetFramework)) {
+        throw "Project '$ProjectPath' does not evaluate TargetFramework or TargetFrameworks."
+    }
+
     [pscustomobject]@{
-        ProjectPath = $ProjectPath
-        PackageId = $packageId
+        ProjectPath     = $ProjectPath
+        PackageId       = $packageId
         TargetFramework = $targetFramework
     }
 }
@@ -144,11 +149,15 @@ else {
 
 New-Item -ItemType Directory -Path $resolvedOutputDir -Force | Out-Null
 
+$clientMeta   = Get-ProjectPackageMetadata -ProjectPath (Join-Path $repoRoot "src/Geren.Client/Geren.Client.csproj")
+$serverMeta   = Get-ProjectPackageMetadata -ProjectPath (Join-Path $repoRoot "src/Geren.OpenApi.Server/Geren.OpenApi.Server.csproj")
+$exporterMeta = Get-ProjectPackageMetadata -ProjectPath (Join-Path $repoRoot "src/Geren.Server.Exporter/Geren.Server.Exporter.csproj")
+
 $packages = @(
     [pscustomobject]@{
-        Metadata = Get-ProjectPackageMetadata -ProjectPath (Join-Path $repoRoot "src/Geren.Client/Geren.Client.csproj")
+        Metadata = $clientMeta
         RequiredEntries = @(
-            "lib/net10.0/Geren.Client.dll",
+            "lib/$($clientMeta.TargetFramework)/Geren.Client.dll",
             "analyzers/dotnet/cs/Geren.Client.Generator.dll",
             "analyzers/dotnet/cs/Microsoft.OpenApi.dll",
             "build/Geren.OpenApiClientGenerator.props",
@@ -158,20 +167,20 @@ $packages = @(
         )
     },
     [pscustomobject]@{
-        Metadata = Get-ProjectPackageMetadata -ProjectPath (Join-Path $repoRoot "src/Geren.OpenApi.Server/Geren.OpenApi.Server.csproj")
+        Metadata = $serverMeta
         RequiredEntries = @(
-            "lib/net10.0/Geren.OpenApi.Server.dll",
+            "lib/$($serverMeta.TargetFramework)/Geren.OpenApi.Server.dll",
             "README.md",
             "LICENSE.txt"
         )
     },
     [pscustomobject]@{
-        Metadata = Get-ProjectPackageMetadata -ProjectPath (Join-Path $repoRoot "src/Geren.Server.Exporter/Geren.Server.Exporter.csproj")
+        Metadata = $exporterMeta
         RequiredEntries = @(
-            "tools/net10.0/any/DotnetToolSettings.xml",
-            "tools/net10.0/any/Geren.Server.Exporter.dll",
-            "tools/net10.0/any/Geren.Server.Exporter.deps.json",
-            "tools/net10.0/any/Geren.Server.Exporter.runtimeconfig.json",
+            "tools/$($exporterMeta.TargetFramework)/any/DotnetToolSettings.xml",
+            "tools/$($exporterMeta.TargetFramework)/any/Geren.Server.Exporter.dll",
+            "tools/$($exporterMeta.TargetFramework)/any/Geren.Server.Exporter.deps.json",
+            "tools/$($exporterMeta.TargetFramework)/any/Geren.Server.Exporter.runtimeconfig.json",
             "README.md",
             "LICENSE.txt"
         )
@@ -197,7 +206,7 @@ foreach ($package in $packages) {
             $buildArgs += "-p:Version=$Version"
         }
 
-        Write-Host "Building '$($metadata.PackageId)' from '$($metadata.ProjectPath)'..."
+        Write-Host "Building '$($metadata.PackageId)' ($($metadata.TargetFramework)) from '$($metadata.ProjectPath)'..."
         & dotnet @buildArgs
         if ($LASTEXITCODE -ne 0) {
             throw "dotnet build failed for '$($metadata.PackageId)' with exit code $LASTEXITCODE."

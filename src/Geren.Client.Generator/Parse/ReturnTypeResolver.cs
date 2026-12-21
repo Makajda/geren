@@ -24,7 +24,7 @@ internal static class ReturnTypeResolver {
     }
 
     private static PurposeType ResolveResponsePayloadType(IOpenApiResponse response) {
-        if (response.Content is not null && response.Content.Any()) {
+        if (response.Content is not null && response.Content.Count != 0) {
             if (response.Content.TryGetValue("application/json", out IOpenApiMediaType json))
                 return SchemaToPurpose.Convert(json.Schema);
 

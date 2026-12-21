@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Geren.Client.Generator.Tests.Unit.Map;
 
 public sealed class TypeResolverTests {
@@ -106,7 +108,7 @@ public sealed class TypeResolverTests {
 
         _ = resolver.Resolve("PetDto", Byres.Reference);
 
-        diags.Should().ContainSingle(d => d.Id == "GEREN014" && d.GetMessage().Contains("... (+", StringComparison.Ordinal));
+        diags.Should().ContainSingle(d => d.Id == "GEREN014" && d.GetMessage(CultureInfo.InvariantCulture).Contains("... (+", StringComparison.Ordinal));
         unresolved.Values.Single().Details.Should().Contain("... (+", "preview truncation keeps diagnostics readable");
     }
 

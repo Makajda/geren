@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using System.Globalization;
 
 namespace Geren.Client.Generator.Map;
 
@@ -62,7 +63,7 @@ internal class TypeResolver(
         var typeSyntax = field.Declaration.Type;
         var typeInfo = model.GetTypeInfo(typeSyntax, cancellationToken);
         var type = typeInfo.Type;
-        bool hasError = HasErrorTypeArgs(type) || tree.GetDiagnostics(cancellationToken).Count() > 0;
+        bool hasError = HasErrorTypeArgs(type) || tree.GetDiagnostics(cancellationToken).Any();
 
         string result;
         if (hasError) {
@@ -121,18 +122,15 @@ internal class TypeResolver(
 
     private string GetOrCreatePlaceholderTypeName(string kind, string requested, string? details = null) {
         string name = "__GerenUnresolvedType_" + ComputeStableHash12($"{kind}:{requested}");
-        if (!_unresolvedByPlaceholder.ContainsKey(name)) {
+        if (!_unresolvedByPlaceholder.TryGetValue(name, out UnresolvedSchemaType? existing)) {
             _unresolvedByPlaceholder[name] = new(
                 PlaceholderTypeName: name,
                 Kind: kind,
                 Requested: requested,
                 Details: details);
         }
-        else if (details is not null) {
-            var existing = _unresolvedByPlaceholder[name];
-            if (existing.Details is null) {
-                _unresolvedByPlaceholder[name] = existing with { Details = details };
-            }
+        else if (details is not null && existing.Details is null) {
+            _unresolvedByPlaceholder[name] = existing with { Details = details };
         }
 
         return $"global::{_rootFileNamespace}.{name}";
@@ -195,6 +193,6 @@ internal class TypeResolver(
 
         // 12 hex chars = 48 bits; keep it short for readability
         var shortHash = hash & 0xFFFFFFFFFFFFUL;
-        return shortHash.ToString("X12");
+        return shortHash.ToString("X12", CultureInfo.InvariantCulture);
     }
 }

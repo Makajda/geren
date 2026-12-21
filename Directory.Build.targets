@@ -1,11 +1,6 @@
 <Project>
-  <PropertyGroup>
-    <Version>1.0.0</Version>
-  </PropertyGroup>
-
-  <!-- Keep in-repo samples aligned with the repo/package version without enabling Central Package Management. -->
-  <ItemGroup>
-      <PackageReference Update="Geren.OpenApiClientGenerator" Version="$(Version)" />
-      <PackageReference Update="Geren.OpenApi.Server" Version="$(Version)" />
-  </ItemGroup>
+    <PropertyGroup Condition="'$(IsTestProject)' == 'true'">
+        <!-- Underscore in names -->
+        <NoWarn>$(NoWarn);CA1707</NoWarn>
+    </PropertyGroup>
 </Project>

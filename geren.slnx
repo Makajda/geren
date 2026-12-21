@@ -1,16 +1,27 @@
 <Solution>
+  <Folder Name="/Samples/">
+    <Project Path="samples/Console/Geren.Samples.Console.csproj" />
+    <Project Path="samples/Server/Geren.Samples.Server.csproj" />
+    <Project Path="samples/SharedDto/Geren.Samples.SharedDto.csproj" />
+  </Folder>
   <Folder Name="/Solution Items/">
+    <File Path="Directory.Build.props" />
     <File Path="Directory.Build.targets" />
+    <File Path="Directory.Packages.props" />
     <File Path="docs/CONFIGURATION.md" />
     <File Path="docs/EXPORTER-DESIGN.md" />
     <File Path="docs/FORMAT.md" />
     <File Path="docs/GENERATOR-DESIGN.md" />
+    <File Path="scripts/Invoke-NuGetPipeline.ps1" />
+    <File Path="scripts/Invoke-Tests.ps1" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="tests/Geren.Client.Generator.Tests/Geren.Client.Generator.Tests.csproj" />
+    <Project Path="tests/Geren.OpenApi.Server.Tests/Geren.OpenApi.Server.Tests.csproj" />
+    <Project Path="tests/Geren.Server.Exporter.Tests/Geren.Server.Exporter.Tests.csproj" />
   </Folder>
   <Project Path="src/Geren.Client.Generator/Geren.Client.Generator.csproj" />
   <Project Path="src/Geren.Client/Geren.Client.csproj" />
   <Project Path="src/Geren.OpenApi.Server/Geren.OpenApi.Server.csproj" />
   <Project Path="src/Geren.Server.Exporter/Geren.Server.Exporter.csproj" />
-  <Project Path="tests/Geren.Client.Generator.Tests/Geren.Client.Generator.Tests.csproj" />
-  <Project Path="tests/Geren.OpenApi.Server.Tests/Geren.OpenApi.Server.Tests.csproj" />
-  <Project Path="tests/Geren.Server.Exporter.Tests/Geren.Server.Exporter.Tests.csproj" Id="3c08f769-cb25-446c-9cc4-8132d93ac561" />
 </Solution>

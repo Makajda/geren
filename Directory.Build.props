@@ -1,0 +1,14 @@
+<Project>
+    <PropertyGroup>
+        <Version>1.0.1</Version>
+
+        <TargetFramework>net11.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+
+        <LangVersion>latest</LangVersion>
+        <UseArtifactsOutput>true</UseArtifactsOutput>
+        <!--latest-Minimum → latest-Recommended → latest-All-->
+        <AnalysisLevel>latest-Recommended</AnalysisLevel>
+    </PropertyGroup>
+</Project>

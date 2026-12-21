@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Geren.Client.Generator.Map;
 
 internal sealed record MapInc(
@@ -96,7 +98,7 @@ internal sealed record MapInc(
                 hash *= 16777619;
             }
 
-            return "h" + hash.ToString("x8");
+            return $"h{hash.ToString("x8", CultureInfo.InvariantCulture)}";
         }
     }
 }

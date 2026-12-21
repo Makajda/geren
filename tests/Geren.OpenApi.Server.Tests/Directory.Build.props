@@ -1,6 +1,0 @@
-<Project>
-	<PropertyGroup>
-		<BaseIntermediateOutputPath >..\..\bin\obj-openapi-server-test\</BaseIntermediateOutputPath>
-		<BaseOutputPath >..\..\bin\bin-openapi-server-test\</BaseOutputPath>
-	</PropertyGroup>
-</Project>

@@ -25,7 +25,7 @@ internal sealed record ParseInc(
                 return ParseOpenApi(file.Path, text!, cancellationToken);
 
             var endpoints = ImmutableArray.CreateBuilder<Purpoint>();
-            var doc = JsonSerializer.Deserialize<ErDocument>(text!, Givens.JsonSerializerOptions) ?? throw new ArgumentNullException("Deserialize gerenapi error");
+            var doc = JsonSerializer.Deserialize<ErDocument>(text!, Givens.JsonSerializerOptions) ?? throw new JsonException("Deserialize gerenapi error");
             return new(true, file.Path, doc.Endpoints, []);
         }
         catch (Exception ex) {
@@ -40,7 +40,7 @@ internal sealed record ParseInc(
         using MemoryStream ms = new(Encoding.UTF8.GetBytes(Given.ArraysDisguise(text)));
         var readResult = OpenApiDocument.Load(ms);
         var errors = readResult.Diagnostic?.Errors;
-        if (errors is not null && errors.Any())
+        if (errors is not null && errors.Count != 0)
             return Skip(Diagnostic.Create(Dide.ParseError, Location.None,
                 $"OpenAPI errors in {filePath}: {string.Join("; ", errors.Select(e => e.Message))}"));
 
@@ -68,6 +68,7 @@ internal sealed record ParseInc(
                     continue;
 
                 string method = char.ToUpperInvariant(key[0]) + key.Substring(1).ToLowerInvariant();
+
                 if (method is not (Givens.Get or Givens.Post or Givens.Put or Givens.Patch or Givens.Delete))
                     continue;
 

@@ -1,6 +1,0 @@
-<Project>
-	<PropertyGroup>
-		<BaseIntermediateOutputPath >..\..\bin\obj-client-generator-test\</BaseIntermediateOutputPath>
-		<BaseOutputPath >..\..\bin\bin-client-generator-test\</BaseOutputPath>
-	</PropertyGroup>
-</Project>

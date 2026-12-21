@@ -20,7 +20,7 @@ $env:DOTNET_SKIP_FIRST_TIME_EXPERIENCE = "1"
 $env:DOTNET_CLI_UI_LANGUAGE = "en-US"
 $env:DOTNET_CLI_HOME = (Join-Path $repoRoot ".dotnet-home")
 $env:NUGET_PACKAGES = (Join-Path $repoRoot ".nuget\packages")
-$env:DOTNET_MULTILEVEL_LOOKUP = "0"
+$env:DOTNET_TEST_RUNNER = "Microsoft.Testing.Platform"
 
 New-Item -ItemType Directory -Path $env:DOTNET_CLI_HOME -Force | Out-Null
 New-Item -ItemType Directory -Path $env:NUGET_PACKAGES -Force | Out-Null
@@ -44,7 +44,7 @@ foreach ($p in $projects) {
     Write-Host ""
     Write-Host "==> [$total/$($projects.Count)] dotnet test $($p.FullName)"
 
-    & dotnet @baseArgs $p.FullName
+    & dotnet @baseArgs --project $p.FullName
     if ($LASTEXITCODE -ne 0) {
         throw "dotnet test failed for: $($p.FullName)"
     }

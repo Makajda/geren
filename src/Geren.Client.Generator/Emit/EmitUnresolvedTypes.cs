@@ -54,10 +54,10 @@ namespace {{spaceName}};
             + "public sealed partial class " + type.PlaceholderTypeName + " { }";
     }
 
-    private static IEnumerable<string> SplitLines(string value) {
+    private static string[] SplitLines(string value) {
         // Support both \n and \r\n, avoid emitting multiline comments unprefixed.
         var normalized = value.Replace("\r\n", "\n").Replace('\r', '\n');
-        return normalized.Split(['\n'], StringSplitOptions.None);
+        return normalized.Split([Given.NewLine], StringSplitOptions.None);
     }
 
     private static string Sanitize(string value) => value.Replace("\t", " ").TrimEnd();

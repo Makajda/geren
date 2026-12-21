@@ -40,7 +40,7 @@ public sealed class Generator : IIncrementalGenerator {
 
         // Need Hint
         // If the compilation has multiple opted-in documents, hint prefix avoids collisions like "_Extensions.g.cs".
-        var needHint = maped.Collect().Select(static (p, _) => p.Count() > 1);
+        var needHint = maped.Collect().Select(static (p, _) => p.Length > 1);
         var hinted = maped.Combine(needHint).Combine(rootNamespace).Select((x, _) => {
             var ((Map, needHint), RootNamespace) = x;
             string Hint = needHint ? Map.HintFilePath + "." : string.Empty;

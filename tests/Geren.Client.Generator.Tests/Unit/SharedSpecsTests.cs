@@ -8,6 +8,6 @@ public class SharedSpecsTests {
 
         generator.Should().Equal(exporter);
 
-        static List<string> GetLines(string path) => [.. File.ReadAllLines(path).Where(line => !line.StartsWith("namespace"))];
+        static List<string> GetLines(string path) => [.. File.ReadAllLines(path).Where(line => !line.StartsWith("namespace", StringComparison.Ordinal))];
     }
 }

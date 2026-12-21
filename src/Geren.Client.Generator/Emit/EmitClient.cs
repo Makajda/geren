@@ -1,3 +1,4 @@
+#pragma warning disable CA1834 // Given.NewLine
 namespace Geren.Client.Generator.Emit;
 
 internal sealed class EmitClient {
@@ -231,8 +232,7 @@ BuildRequestUri({{pathExpr}}, query =>
     }
 
     private static string HttpMethodExpr(Mapoint endpoint)
-        => endpoint.Method switch
-        {
+        => endpoint.Method switch {
             Givens.Get => "HttpMethod.Get",
             Givens.Post => "HttpMethod.Post",
             Givens.Put => "HttpMethod.Put",

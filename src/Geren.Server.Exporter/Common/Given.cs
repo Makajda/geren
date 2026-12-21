@@ -76,7 +76,7 @@ internal static class Given {
         string name = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         return type.TypeKind == TypeKind.Array || (type is INamedTypeSymbol named && named.IsGenericType)
             ? (name, Byres.Compile)
-            : (name.StartsWith("global::")
+            : (name.StartsWith("global::", StringComparison.Ordinal)
                 ? name[8..]
                 : name,
                 Byres.Metadata);
